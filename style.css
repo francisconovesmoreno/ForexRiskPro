@@ -1,0 +1,46 @@
+/* Custom Scrollbar for Webkit */
+.custom-scrollbar::-webkit-scrollbar,
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Chart Container */
+#balanceChart {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 300px;
+}
+
+/* Neon Text glow effect (optional subtle enhancement) */
+.text-neon-green {
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.2);
+}
+
+.text-neon-red {
+    text-shadow: 0 0 10px rgba(248, 113, 113, 0.2);
+}
+
+/* Input number arrows removal */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance: textfield;
+}

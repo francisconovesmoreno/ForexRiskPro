@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForexRisk Pro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a', // Background
+                            800: '#1e293b', // Panels
+                            700: '#334155', // Borders
+                        },
+                        neon: {
+                            green: '#4ade80',
+                            red: '#f87171',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="bg-slate-900 text-slate-200 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-slate-700 bg-slate-800/50 backdrop-blur-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight text-white">
+                <span class="text-neon-green">Forex</span>Risk <span
+                    class="text-xs align-top bg-slate-700 px-1 py-0.5 rounded text-slate-300">PRO</span>
+            </h1>
+            <div class="text-sm font-medium text-slate-400">
+                Balance Actual: <span id="header-balance" class="text-white font-mono text-lg">$0.00</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Panel: Calculator (4 cols) -->
+        <section class="lg:col-span-4 space-y-6">
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-lg shadow-black/20">
+                <h2 class="text-lg font-semibold mb-4 text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Calculadora de Riesgo
+                </h2>
+
+                <form id="calculator-form" class="space-y-4" onsubmit="return false;">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wider">Balance
+                            ($)</label>
+                        <input type="number" id="calc-balance"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon-green transition-colors font-mono"
+                            placeholder="10000" step="0.01">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wider">Riesgo
+                                (%)</label>
+                            <input type="number" id="calc-risk"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon-green transition-colors font-mono"
+                                placeholder="1.0" step="0.1">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wider">Stop
+                                Loss (Pips)</label>
+                            <input type="number" id="calc-sl"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon-green transition-colors font-mono"
+                                placeholder="10" step="0.1">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wider">Par de
+                            Divisas</label>
+                        <div class="relative">
+                            <input type="text" id="pair-search"
+                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-neon-green transition-colors font-mono uppercase"
+                                placeholder="Buscar par (ej. EURUSD)..." autocomplete="off">
+
+                            <!-- Dropdown Results -->
+                            <div id="pair-dropdown"
+                                class="hidden absolute top-full left-0 w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black max-h-60 overflow-y-auto custom-scrollbar z-50">
+                                <!-- JS Populated -->
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Result Card -->
+                <div class="mt-6 pt-6 border-t border-slate-700">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50 text-center">
+                            <div class="text-xs text-slate-400 mb-1">Lots Sugeridos</div>
+                            <div id="res-lots" class="text-2xl font-bold text-neon-green font-mono">0.00</div>
+                        </div>
+                        <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50 text-center">
+                            <div class="text-xs text-slate-400 mb-1">Dinero en Riesgo</div>
+                            <div id="res-risk-money" class="text-xl font-bold text-neon-red font-mono">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Tips or Info -->
+            <div class="bg-slate-800/50 border border-slate-700 rounded-xl p-4 text-sm text-slate-400">
+                <p>💡 <span class="text-slate-300 font-medium">Tip Pro:</span> Mantén tu riesgo por debajo del 2% para
+                    asegurar la supervivencia a largo plazo.</p>
+            </div>
+        </section>
+
+        <!-- Right Panel: Dashboard & Journal (8 cols) -->
+        <section class="lg:col-span-8 flex flex-col gap-6">
+
+            <!-- Chart Section -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-lg shadow-black/20 h-80 relative">
+                <h3 class="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wider absolute top-6 left-6">
+                    Curva de Balance</h3>
+                <div class="w-full h-full pt-6">
+                    <canvas id="balanceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Trading Journal -->
+            <div
+                class="bg-slate-800 border border-slate-700 rounded-xl p-6 shadow-lg shadow-black/20 flex-grow flex flex-col max-h-[600px]">
+                <div
+                    class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-shrink-0">
+                    <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
+                        </svg>
+                        Diario de Trading
+                    </h2>
+
+                    <!-- New Trade Form Inline -->
+                    <form id="journal-form"
+                        class="flex flex-wrap gap-2 items-end bg-slate-900 p-2 rounded-lg border border-slate-700">
+                        <div>
+                            <label class="block text-[10px] text-slate-500 uppercase">Resultado</label>
+                            <select id="trade-result"
+                                class="bg-slate-800 text-white text-sm rounded px-2 py-1 border border-slate-700 focus:border-neon-green outline-none">
+                                <option value="WIN">WIN 💰</option>
+                                <option value="LOSS">LOSS 🔻</option>
+                                <option value="BE">BE ➖</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 uppercase">Ratio R:R</label>
+                            <input type="number" id="trade-rr"
+                                class="w-20 bg-slate-800 text-white text-sm rounded px-2 py-1 border border-slate-700 focus:border-neon-green outline-none font-mono"
+                                placeholder="1.0" step="0.1" value="2.0">
+                        </div>
+                        <button type="submit"
+                            class="bg-neon-green hover:bg-green-400 text-slate-900 font-bold py-1 px-4 rounded text-sm transition-colors">
+                            Registrar
+                        </button>
+                    </form>
+                </div>
+
+                <!-- History Table Container -->
+                <div class="overflow-y-auto flex-grow custom-scrollbar pr-2">
+                    <table class="w-full text-left border-collapse sticky top-0">
+                        <thead class="bg-slate-800 sticky top-0 z-10">
+                            <tr class="border-b border-slate-700 text-xs text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-2 bg-slate-800">#</th>
+                                <th class="py-3 px-2 bg-slate-800">Resultado</th>
+                                <th class="py-3 px-2 bg-slate-800">Riesgo ($)</th>
+                                <th class="py-3 px-2 bg-slate-800">R:R</th>
+                                <th class="py-3 px-2 text-right bg-slate-800">P/L ($)</th>
+                                <th class="py-3 px-2 text-right bg-slate-800">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list" class="text-sm divide-y divide-slate-700/50">
+                            <!-- Items via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+        </section>
+    </main>
+
+    <footer class="border-t border-slate-700 py-6 mt-auto bg-slate-900">
+        <div class="container mx-auto px-4 text-center text-slate-500 text-sm">
+            &copy; 2025 ForexRisk Pro. Designed for disciplined traders.
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
